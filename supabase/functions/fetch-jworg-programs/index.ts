@@ -62,6 +62,84 @@ function buildWolUrl(year: number, week: number, langCode: string = 'pt'): strin
   return `https://wol.jw.org/${langCode}/wol/meetings/${lang.r}/${lang.lp}/${year}/${week}`;
 }
 
+// WOL serves full server-rendered HTML — fetch it directly (no scraper needed)
+const WOL_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
+  'Accept': 'text/html,application/xhtml+xml',
+};
+
+// Label of the Meeting Workbook link on the WOL meetings landing page, per language
+const WORKBOOK_LABELS: Record<string, RegExp> = {
+  pt: /Apostila Vida e Ministério|Vida e Ministério/i,
+  en: /Meeting Workbook|Life and Ministry/i,
+  es: /Vida y Ministerio|Reunión Vida y Ministerio/i,
+};
+
+function htmlToText(html: string): string {
+  let t = html.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+  t = t.replace(/<br\s*\/?>/gi, '\n');
+  t = t.replace(/<\/(p|div|h[1-6]|li|tr|section|article)>/gi, '\n');
+  t = t.replace(/<[^>]+>/g, '');
+  t = t.replace(/&nbsp;/g, ' ')
+       .replace(/&amp;/g, '&')
+       .replace(/&lt;/g, '<')
+       .replace(/&gt;/g, '>')
+       .replace(/&quot;/g, '"')
+       .replace(/&mdash;/g, '—')
+       .replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n)));
+  t = t.replace(/[ \t]+/g, ' ');
+  t = t.replace(/ *\n */g, '\n');
+  t = t.replace(/\n{2,}/g, '\n');
+  // Join "(N min)" onto the previous line so part titles and durations stay together
+  t = t.replace(/\n\((\d+)\s*min/g, ' ($1 min');
+  return t.trim();
+}
+
+// Fetch a week's Meeting Workbook content from WOL:
+// 1) meetings landing page → 2) find the workbook doc link → 3) fetch the doc
+async function fetchWolWeekContent(
+  year: number,
+  week: number,
+  langCode: string,
+  firecrawlKey: string
+): Promise<{ text: string; url: string } | null> {
+  const landingUrl = buildWolUrl(year, week, langCode);
+  try {
+    const landingRes = await fetch(landingUrl, { headers: WOL_HEADERS });
+    if (!landingRes.ok) throw new Error(`landing page HTTP ${landingRes.status}`);
+    const landingHtml = await landingRes.text();
+
+    const labelRe = WORKBOOK_LABELS[langCode] || WORKBOOK_LABELS['pt'];
+    const linkRe = /<a[^>]+href="(\/[a-z-]+\/wol\/d\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    let m: RegExpExecArray | null;
+    let docPath: string | null = null;
+    while ((m = linkRe.exec(landingHtml)) !== null) {
+      const inner = m[2].replace(/<[^>]+>/g, ' ');
+      if (labelRe.test(inner)) {
+        docPath = m[1];
+        break;
+      }
+    }
+    if (!docPath) {
+      console.log('Workbook link not found on landing page');
+      return null;
+    }
+
+    const docUrl = `https://wol.jw.org${docPath}`;
+    console.log('Fetching workbook doc:', docUrl);
+    const docRes = await fetch(docUrl, { headers: WOL_HEADERS });
+    if (!docRes.ok) throw new Error(`workbook doc HTTP ${docRes.status}`);
+    const docHtml = await docRes.text();
+    const text = htmlToText(docHtml);
+    console.log(`Workbook text extracted, length: ${text.length}`);
+    return { text, url: docUrl };
+  } catch (error) {
+    console.error('Direct WOL fetch failed, trying Firecrawl fallback:', error);
+    const md = await scrapeUrl(landingUrl, firecrawlKey);
+    return md ? { text: md, url: landingUrl } : null;
+  }
+}
+
 // Scrape URL using Firecrawl
 async function scrapeUrl(url: string, apiKey: string): Promise<string | null> {
   try {
