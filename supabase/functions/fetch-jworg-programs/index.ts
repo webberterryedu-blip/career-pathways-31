@@ -67,7 +67,7 @@ async function scrapeUrl(url: string, apiKey: string): Promise<string | null> {
   try {
     console.log('Scraping URL:', url);
     
-    const response = await fetch('https://api.firecrawl.dev/v1/scrape', {
+    const response = await fetch('https://api.firecrawl.dev/v2/scrape', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiKey}`,
