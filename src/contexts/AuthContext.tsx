@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { User, Session, AuthError } from '@supabase/supabase-js';
 import { debouncedAuthOperation } from '@/utils/authDebounce';
@@ -702,20 +702,33 @@ Para redefinir sua senha:
     setAuthError(null);
   }, []);
 
+  const handleAuthStateChangeRef = useRef(handleAuthStateChange);
+  handleAuthStateChangeRef.current = handleAuthStateChange;
+  const refreshAuthRef = useRef(refreshAuth);
+  refreshAuthRef.current = refreshAuth;
+
   // Initialize auth listener
   useEffect(() => {
     if (import.meta.env.DEV) console.log('Setting up auth listener...');
     
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(handleAuthStateChange);
+    // Never await Supabase calls inside the auth callback (it deadlocks the auth lock);
+    // defer work to the next tick and subscribe only once.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setTimeout(() => { handleAuthStateChangeRef.current(event, session); }, 0);
+    });
     
     // Get initial session
-    refreshAuth();
+    refreshAuthRef.current();
+
+    // Safety net: never spin forever
+    const safety = setTimeout(() => setLoading(false), 8000);
 
     return () => {
-      if (import.meta.env.DEV) console.log('Cleaning up auth listener...');
+      clearTimeout(safety);
       subscription.unsubscribe();
     };
-  }, [handleAuthStateChange, refreshAuth]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Computed values
   const isAdmin = profile?.role === 'admin';
