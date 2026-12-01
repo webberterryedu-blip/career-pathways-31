@@ -397,15 +397,7 @@ Deno.serve(async (req) => {
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
   const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-  const firecrawlKey = Deno.env.get('FIRECRAWL_API_KEY');
-
-  if (!firecrawlKey) {
-    console.error('FIRECRAWL_API_KEY not configured');
-    return new Response(
-      JSON.stringify({ success: false, error: 'Firecrawl not configured. Please connect Firecrawl in Settings → Connectors.' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
-  }
+  const firecrawlKey = Deno.env.get('FIRECRAWL_API_KEY') || '';
 
   const supabase = createClient(supabaseUrl, supabaseKey);
 
@@ -426,7 +418,7 @@ Deno.serve(async (req) => {
       .from('sincronizacoes_jworg')
       .insert({
         idioma,
-        status: 'em_andamento',
+        status: 'iniciado',
         programas_importados: 0
       })
       .select()
@@ -475,14 +467,14 @@ Deno.serve(async (req) => {
       const wolUrl = buildWolUrl(year, week, idioma);
       console.log(`\nFetching week ${week}/${year}: ${wolUrl}`);
       
-      const content = await scrapeUrl(wolUrl, firecrawlKey);
+      const fetched = await fetchWolWeekContent(year, week, idioma, firecrawlKey);
       
-      if (!content) {
+      if (!fetched) {
         console.log(`Could not scrape week ${week}/${year}`);
         continue;
       }
       
-      const programa = parseWolMeetingPage(content, wolUrl, year, week, idioma);
+      const programa = parseWolMeetingPage(fetched.text, fetched.url, year, week, idioma);
       
       if (programa && programa.partes.length > 0) {
         console.log(`✅ Parsed program for week ${week}/${year}: ${programa.partes.length} parts`);
@@ -535,7 +527,7 @@ Deno.serve(async (req) => {
       await supabase
         .from('sincronizacoes_jworg')
         .update({
-          status: 'concluido',
+          status: 'sucesso',
           programas_importados: savedCount,
           mes_ano: allPrograms.length > 0 ? allPrograms[0].mes_ano : null
         })
