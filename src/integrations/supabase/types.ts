@@ -33,6 +33,7 @@ export type Database = {
           updated_at: string | null
           week: string
         }
+        ComputedFields: never
         Insert: {
           alternatives_considered?: number | null
           assignment_duration?: number | null
@@ -115,6 +116,7 @@ export type Database = {
           status: Database["public"]["Enums"]["status_designacao"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ajudante_id?: string | null
           cancelado_em?: string | null
@@ -220,6 +222,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           chairman?: boolean | null
@@ -319,6 +322,7 @@ export type Database = {
           id: string
           motivo: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           alterado_por?: string | null
@@ -424,6 +428,7 @@ export type Database = {
           tipo_parte_id: string
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duracao_min: number
@@ -480,6 +485,7 @@ export type Database = {
           telefone: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           cargo?: string | null
           created_at?: string | null
@@ -513,6 +519,7 @@ export type Database = {
           tema: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -546,6 +553,7 @@ export type Database = {
           mes_ano: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           arquivo_nome?: string | null
           arquivo_url?: string | null
@@ -579,13 +587,14 @@ export type Database = {
           idioma: string
           leitura_biblica: string | null
           mes_ano: string
-          partes: Json
+          partes: NonNullable<Json>
           semana_fim: string
           semana_inicio: string
           tema: string | null
           ultima_sincronizacao: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           cantico_final?: number | null
           cantico_inicial?: number | null
@@ -596,7 +605,7 @@ export type Database = {
           idioma?: string
           leitura_biblica?: string | null
           mes_ano: string
-          partes?: Json
+          partes?: NonNullable<Json>
           semana_fim: string
           semana_inicio: string
           tema?: string | null
@@ -613,7 +622,7 @@ export type Database = {
           idioma?: string
           leitura_biblica?: string | null
           mes_ano?: string
-          partes?: Json
+          partes?: NonNullable<Json>
           semana_fim?: string
           semana_inicio?: string
           tema?: string | null
@@ -632,6 +641,7 @@ export type Database = {
           programas_importados: number | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           erro_mensagem?: string | null
@@ -666,6 +676,7 @@ export type Database = {
           requer_servo_ministerial: boolean
           secao: Database["public"]["Enums"]["secao_reuniao"]
         }
+        ComputedFields: never
         Insert: {
           codigo: string
           created_at?: string
@@ -701,6 +712,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -758,6 +770,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean | null
           cargo?: Database["public"]["Enums"]["privilegio"] | null
