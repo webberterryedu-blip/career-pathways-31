@@ -9,12 +9,6 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import SafeAreaLayout from "@/layouts/SafeAreaLayout";
 import { DensityProvider } from "@/contexts/DensityContext";
 import { monitorWebVitals, analyzeBundle } from './config/performance';
-import CacheBuster from '@/components/CacheBuster';
-
-// Register Service Worker only in production to avoid HMR conflicts in dev
-if (import.meta.env.PROD) {
-  import('./sw-register');
-}
 
 // Create root only once
 let root: ReturnType<typeof createRoot> | null = null;
@@ -22,13 +16,14 @@ let root: ReturnType<typeof createRoot> | null = null;
 // Função para renderizar a aplicação após i18n estar pronto
 const renderApp = () => {
   if (!root) {
-    root = createRoot(document.getElementById("root")!);
+    const container = document.getElementById("root");
+    if (!container) return;
+    root = createRoot(container);
   }
   
   root.render(
     <React.StrictMode>
       <ErrorBoundary>
-        <CacheBuster />
         <DensityProvider>
           <SafeAreaLayout>
             <App />
@@ -56,18 +51,6 @@ if (i18n.isInitialized) {
       renderApp();
     }
   }, 2000);
-}
-
-// 🚀 Development: ensure no Service Worker interferes with Vite HMR
-if (import.meta.env.DEV && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations()
-    .then((regs) => regs.forEach((r) => r.unregister()))
-    .catch(() => {});
-  if ('caches' in window) {
-    caches.keys()
-      .then((keys) => keys.forEach((key) => caches.delete(key)))
-      .catch(() => {});
-  }
 }
 
 // 🚀 Performance Monitoring
